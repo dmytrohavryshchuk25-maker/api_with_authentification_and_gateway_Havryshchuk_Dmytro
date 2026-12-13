@@ -1,0 +1,15 @@
+﻿1)Without token:
+Invoke-RestMethod http://localhost:3000/api/ping
+Invoke-RestMethod : {"error":"Missing or invalid authorization header"}
+
+2)Successful token log:
+PS C:\WINDOWS\system32> $t = (Invoke-RestMethod -Method Post -Uri http://localhost:3000/auth -ContentType 'application/json' -Body '{"login":"admin","password":"secret123"}').token
+>> Invoke-RestMethod http://localhost:3000/api/ping -Headers @{ Authorization = "Caller $t" }
+
+  ok
+  --
+True
+
+3)Unsuccessful token log:
+Invoke-RestMethod http://localhost:3000/api/ping -Headers @{ Authorization = "Bearer ${t}x" }
+   Invoke-RestMethod : {"error":"Invalid signature. Try again."}
