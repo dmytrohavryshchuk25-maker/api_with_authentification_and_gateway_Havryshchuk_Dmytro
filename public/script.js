@@ -83,4 +83,49 @@ nextButton.addEventListener('click', () => {
     if (currentPage < totalPages) renderProducts(currentPage + 1);
 });
 
-renderProducts(currentPage);
+const TOKEN_KEY = 'token';
+const $ = (id) => document.getElementById(id);
+
+function getUser() {
+    try {
+        const token = localStorage.getItem(TOKEN_KEY);
+        const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+        return payload.exp > Date.now() / 1000 ? payload.login : null;
+    } catch {
+        return null;
+    }
+}
+
+function updateView() {
+    const user = getUser();
+    $('login-view').hidden = !!user;
+    $('app').hidden = !user;
+    if (user) {
+        $('user-name').textContent = user;
+        renderProducts(1);
+    }
+}
+
+$('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const res = await fetch('/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login: $('login').value, password: $('password').value }),
+    });
+    if (!res.ok) {
+        $('login-error').textContent = 'Wrong login or password';
+        return;
+    }
+    localStorage.setItem(TOKEN_KEY, (await res.json()).token);
+    $('login-error').textContent = '';
+    e.target.reset();
+    updateView();
+});
+
+$('logout-btn').addEventListener('click', () => {
+    localStorage.removeItem(TOKEN_KEY);
+    updateView();
+});
+
+updateView();
