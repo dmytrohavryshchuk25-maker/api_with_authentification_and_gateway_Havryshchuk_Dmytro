@@ -44,6 +44,15 @@ export async function buildApp(options = {}) {
         return { token: signJwt(login, process.env.JWT_SECRET) };
     });
 
-    app.get('/api/ping', async () => ({ ok: true }));
+    app.get('/api/products', async (request, reply) => {
+        const query  = new URLSearchParams(request.query).toString();
+        try {
+            const res = await fetch(`${process.env.EXTERNAL_API_URL}/api/products?${query}`);
+            if (!res.ok) throw new Error(`External API has returned ${res.status}`);
+            return await res.json();
+        } catch {
+            return reply.code(502).send({ error: 'External API is not reachable' });
+        }
+    });
     return app;
 }

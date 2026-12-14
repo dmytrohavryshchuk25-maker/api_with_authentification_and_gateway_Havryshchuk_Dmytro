@@ -1,4 +1,4 @@
-﻿const API_URL = 'https://http-api-1.zavhorodnii.org/api/products';
+﻿const API_URL = '/api/products';
 const limit = 6;
 let currentPage = 1;
 let totalPages = 1;
@@ -9,7 +9,7 @@ const prevButton = document.querySelector('#pagination button:first-child');
 const nextButton = document.querySelector('#pagination button:last-child');
 const pageInfo = document.querySelector('.page-info');
 
-// Створює HTML однієї картки товару
+// Single product html from assignment1
 function createProductHTML(p) {
     const price = p.sale_price
         ? `<span class="sale">$${p.sale_price}</span>
@@ -48,9 +48,16 @@ function createProductHTML(p) {
   `;
 }
 
+// Render products from assignment1
 async function renderProducts(page) {
     try {
-        const res = await fetch(`${API_URL}?page=${page}&limit=${limit}`);
+        const res = await fetch(`${API_URL}?page=${page}&limit=${limit}`, {
+            headers: { Authorization: `Caller ${localStorage.getItem(TOKEN_KEY)}` },
+        });
+        if (res.status === 401) {
+            localStorage.removeItem(TOKEN_KEY);
+            return updateView();
+        }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
         const { data, pagination } = await res.json();
@@ -75,6 +82,7 @@ async function renderProducts(page) {
     }
 }
 
+// Change pages on click forward, previous
 prevButton.addEventListener('click', () => {
     if (currentPage > 1) renderProducts(currentPage - 1);
 });
@@ -86,6 +94,7 @@ nextButton.addEventListener('click', () => {
 const TOKEN_KEY = 'token';
 const $ = (id) => document.getElementById(id);
 
+// create token, payload for user header we construct later
 function getUser() {
     try {
         const token = localStorage.getItem(TOKEN_KEY);
@@ -96,6 +105,7 @@ function getUser() {
     }
 }
 
+// Show different pages: log in or catalog screen depending on whether we have token or not
 function updateView() {
     const user = getUser();
     $('login-view').hidden = !!user;
@@ -108,16 +118,16 @@ function updateView() {
 
 $('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const res = await fetch('/auth', {
+    const myResp = await fetch('/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ login: $('login').value, password: $('password').value }),
     });
-    if (!res.ok) {
+    if (!myResp.ok) {
         $('login-error').textContent = 'Wrong login or password';
         return;
     }
-    localStorage.setItem(TOKEN_KEY, (await res.json()).token);
+    localStorage.setItem(TOKEN_KEY, (await myResp.json()).token);
     $('login-error').textContent = '';
     e.target.reset();
     updateView();
