@@ -1,4 +1,5 @@
-﻿const API_URL = '/api/products';
+﻿// My render script
+const API_URL = '/api/products';
 const limit = 6;
 let currentPage = 1;
 let totalPages = 1;
